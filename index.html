@@ -189,9 +189,13 @@
     border: 1px solid var(--line-soft);
     border-radius: var(--radius);
     box-shadow: var(--shadow-md);
-    overflow-x: auto;
     background-image:
       linear-gradient(180deg, rgba(255, 248, 232, 0.4) 0%, rgba(255, 255, 255, 0) 30%);
+  }
+  #score svg {
+    width: 100%;
+    height: auto;
+    display: block;
   }
 
   .tip {
@@ -1069,7 +1073,6 @@
     div.innerHTML = '';
 
     const numBars = spec.treble.length;
-    const containerWidth = Math.max(700, (div.clientWidth || div.offsetWidth || 1100) - 30);
     const firstBarExtra = 95;
     const lineExtra = 70;
     const barW = 210;
@@ -1078,30 +1081,33 @@
     const bassY = 140;
     const systemHeight = spec.bothHands ? 240 : 140;
 
-    const fitFirst = Math.max(2, Math.floor((containerWidth - firstBarExtra - startX - 10) / barW));
-    const fitRest  = Math.max(2, Math.floor((containerWidth - lineExtra - startX - 10) / barW));
-
-    const systems = [];
-    let cursor = 0;
-    while (cursor < numBars) {
-      const isFirstSys = systems.length === 0;
-      const cap = isFirstSys ? fitFirst : fitRest;
-      const count = Math.min(cap, numBars - cursor);
-      systems.push({ start: cursor, count });
-      cursor += count;
-    }
-    const lastSysIdx = systems.length - 1;
+    // Render the whole piece on one line at its natural width. The SVG is
+    // then scaled by CSS (max-width: 100%) so it shrinks to fit narrow
+    // viewports without wrapping.
+    const totalW = startX + firstBarExtra + numBars * barW + 15;
+    const systems = [{ start: 0, count: numBars }];
+    const lastSysIdx = 0;
     const barSystem = [];
-    systems.forEach((sys, sIdx) => {
-      for (let j = 0; j < sys.count; j++) barSystem[sys.start + j] = sIdx;
-    });
+    for (let i = 0; i < numBars; i++) barSystem[i] = 0;
 
-    const lastBoxBottom = (spec.bothHands ? bassY : trebleY) + lastSysIdx * systemHeight + 120;
+    const lastBoxBottom = (spec.bothHands ? bassY : trebleY) + 120;
     const totalH = lastBoxBottom + 20;
 
     const renderer = new VF.Renderer(div, VF.Renderer.Backends.SVG);
-    renderer.resize(containerWidth + 10, totalH);
+    renderer.resize(totalW, totalH);
     const ctx = renderer.getContext();
+    // Make the SVG fluid: natural drawing dimensions, but CSS scales it down.
+    const svgEl = div.querySelector('svg');
+    if (svgEl) {
+      svgEl.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+      svgEl.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svgEl.removeAttribute('width');
+      svgEl.removeAttribute('height');
+      svgEl.style.width = '100%';
+      svgEl.style.height = 'auto';
+      svgEl.style.maxWidth = totalW + 'px';
+      svgEl.style.display = 'block';
+    }
 
     const trebleAllNotes = [];
     const bassAllNotes = [];
